@@ -89,6 +89,7 @@ const weekday = new Intl.DateTimeFormat('ko-KR', {weekday:'short',timeZone:'Asia
 const dayLabel = date => labelDate(date) + ' ' + weekday.format(new Date(date + 'T12:00:00+09:00'));
 const ksaRoutes = JSON.parse($('ksa-routes').textContent);
 const ksaHome = 'https://island.theksa.co.kr/page/book';
+const seaferryBooking = 'https://seaferry.seaferry.co.kr:9013/reservation/reservation01.asp?s_arrv=1';
 const koreaDate = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'});
 const key = value => String(value || '').normalize('NFKC').replace(/[^\p{L}\p{N}]/gu,'').toLowerCase();
 function element(tag, text, className) {
@@ -218,11 +219,18 @@ function selectSegment(index) {
 }
 function updateBooking(sailing) {
   const date = snapshot.days[dayIndex].date;
-  const pair = sailing && ksaRoutes[sailing.from + '|' + sailing.to];
+  const route = sailing && sailing.from + '|' + sailing.to;
+  const pair = route && ksaRoutes[route];
+  const seaferry = ['목포|제주', '제주|목포'].includes(route)
+    && ['퀸제누비아', '퀸제누비아2', '퀸제누비아ii', '퀸메리'].includes(key(sailing.ship).replace(/호$/, ''));
   let url = ksaHome;
   let label = 'KSA 예매 화면 ↗';
   let scope = 'KSA에서 출발항·도착항과 날짜를 선택하세요.';
-  if (date < koreaDate.format(new Date())) {
+  if (seaferry) {
+    url = seaferryBooking;
+    label = '씨월드고속훼리 예매 ↗';
+    scope = sailing.from + ' → ' + sailing.to + ' · ' + dayLabel(date) + ' · 선사 화면에서 항구와 날짜를 선택하세요.';
+  } else if (date < koreaDate.format(new Date())) {
     scope = '선택한 날짜가 지났습니다. KSA에서 새 날짜를 선택하세요.';
   } else if (pair) {
     const lookup = new URL('/page/booking', ksaHome);
@@ -236,6 +244,7 @@ function updateBooking(sailing) {
     scope = pair.f_port + ' → ' + pair.t_port + ' · ' + dayLabel(date) + ' 편도';
   }
   $('top-booking').href = url;
+  $('top-booking').textContent = seaferry ? label : 'KSA 여객선 예매 ↗';
   $('route-booking').href = url;
   $('route-booking').textContent = label;
   $('booking-scope').textContent = scope;
